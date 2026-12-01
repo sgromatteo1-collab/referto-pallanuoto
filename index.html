@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Referto">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png">
-<title>Referto Pallanuoto</title><link rel="stylesheet" href="styles.css">
+<title>MATCH – Water Polo Statistics</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="pool.css">
 </head>
 <body>
 <header class="topbar">
@@ -26,6 +26,11 @@
     <div class="team-card right"><div><span id="rightTeamLabel" class="label">OSPITI</span><h2 id="opponentNameView">Avversaria</h2></div><div class="logo"><img id="opponentLogo" class="hidden"><span id="opponentLogoFallback">AV</span></div></div>
   </div>
   <div class="toolbar"><button id="matchDataBtn" class="action primary">▦ <span>Anagrafica incontro</span></button><button id="homeAwayBtn" class="action">⇄ <span id="homeAwayText">Siamo CASA</span></button><button id="convocationBtn" class="action">👥 Convocate <b id="convCount">0/15</b></button><button id="newMatchBtn" class="action danger">＋ Nuova</button></div>
+  <section class="pool-entry"><h2>Inserisci evento</h2><div class="pool-controls"><p class="pool-step">1. Tocca una calotta</p><div id="poolCaps" class="pool-caps" aria-label="Calotte convocate"></div><p id="poolHint" class="pool-step" aria-live="polite">2. Scegli l’evento</p><div class="pool-actions">
+    <button data-quick="Goal"><span aria-hidden="true">▦</span>Gol</button><button data-quick="Parata"><span aria-hidden="true">✋</span>Parata</button><button data-quick="Tiro"><span aria-hidden="true">◎</span>Tiro</button><button data-quick="exclusion"><span aria-hidden="true">▤</span>Espulsione</button><button data-quick="counterfoul"><span aria-hidden="true">◈</span>Controfallo</button>
+  </div><div class="pool-actions pool-secondary">
+    <button data-quick="penalty"><span aria-hidden="true">◒</span>Rigore</button><button data-quick="penaltyMiss"><span aria-hidden="true">⊘</span>Rigore sbagliato</button><button data-quick="penaltyGoal"><span aria-hidden="true">▦</span>Rigore gol</button><button id="quickTimeout"><span aria-hidden="true">⏱</span>Timeout</button><button id="quickKeeper"><span aria-hidden="true">⇄</span>Cambio portiere</button>
+  </div><button id="poolDetails" class="pool-details" type="button">Evento con dettagli · porta, campo, minuto</button></div></section>
 
   <section class="score-panel glass">
     <div class="section-title"><div><span class="label">RISULTATO LIVE</span><h2>Goal e parziali</h2></div><span id="periodBadge" class="badge">1° TEMPO</span></div>
@@ -41,11 +46,12 @@
 </section>
 
 <section id="statsPage" class="page hidden">
+ <section id="analysis" class="glass analysis"><h2>Analisi prestazioni</h2><div class="analysis-filters"><label>Partite<select id="analysisScope"><option value="live">Partita aperta</option><option value="one">Singola partita in archivio</option><option value="many">Più partite in archivio</option></select></label><label>Analizza<select id="analysisSubject"></select></label></div><div id="analysisMatches"></div><div id="analysisResults" aria-live="polite"></div></section>
  <div class="stats-head glass"><div><span class="label">ANALISI</span><h2>Statistiche partita</h2><p>Riepilogo automatico dagli eventi registrati.</p></div><div class="export-actions"><button id="exportPdfBtn" class="action primary">▣ PDF A4</button><button id="exportExcelBtn" class="action">▤ Excel</button><button id="shareBtn" class="action">Condividi</button></div></div>
  <section class="glass saved-stats-section"><div class="section-title"><div><span class="label">STORICO</span><h2>Statistiche di più partite</h2><p>Seleziona le partite salvate che vuoi confrontare.</p></div></div><div id="savedStatsMatches" class="saved-stats-matches"></div><div id="savedStatsSummary" class="stats-summary compact"></div><div class="table-scroll"><table><thead><tr><th>Data</th><th>Avversaria</th><th>Goal fatti</th><th>Goal subiti</th><th>Tiri</th><th>Sbagliati</th><th>Fuori</th><th>Parate</th><th>Assist goal</th><th>Esp. contro</th><th>Esp. a favore</th></tr></thead><tbody id="savedStatsTable"></tbody></table></div></section>
  <section class="glass player-export-section"><div class="section-title"><div><span class="label">REPORT ATLETE</span><h2>Esportazione individuale</h2><p>Partita aperta oppure tutte le partite salvate in archivio, anche di stagioni diverse. L'archivio non include automaticamente la partita in corso per evitare doppi conteggi.</p></div></div><div class="player-export-controls"><label>Atleta<select id="playerReportSelect"></select></label><label>Periodo<select id="playerReportScope"><option value="match">Partita corrente</option><option value="global">Globale · archivio completo</option></select></label><button id="playerReportPdf" class="action primary">▣ PDF atleta</button><button id="playerReportCsv" class="action">▤ CSV / Excel atleta</button></div><div id="playerReportPreview" class="player-report-preview"></div></section><div id="statsSummary" class="stats-summary"></div><section class="glass"><div class="section-title"><div><span class="label">ANALISI TIRI</span><h2>Posizionamento sulla porta</h2><p>Conteggi per zona, aggiornati automaticamente per atlete e squadra.</p></div></div><div id="shotMapStats"></div></section><section class="glass"><div class="section-title"><div><span class="label">MAPPA CONTROFALLI</span><h2>Distribuzione sul campo</h2><p>Zone dei controfalli guadagnati e subiti, aggregate dagli eventi.</p></div></div><div id="counterfoulMapStats"></div></section><section class="glass"><div class="section-title"><div><span class="label">AVVERSARIE</span><h2>Marcatrici avversarie</h2><p>Goal subiti raggruppati per numero di calotta avversaria (senza duplicare il punteggio).</p></div></div><div id="opponentScorersStats"></div></section>
  <section class="glass"><div class="section-title"><div><span class="label">PARZIALI</span><h2>Risultati per tempo</h2></div></div><div id="statsPeriods" class="period-stats"></div></section>
- <section class="glass"><div class="section-title"><div><span class="label">PORTIERI</span><h2>Goal subiti</h2><p>Dettaglio a uomini pari e in uomo in meno.</p></div></div><div id="goalkeeperStats" class="goalkeeper-stats"></div></section>
+ <section class="glass"><div class="section-title"><div><span class="label">PORTIERI</span><h2>Gol subiti e percentuale parate</h2><p>Calcolata su parate + gol subiti; tiri fuori e deviazioni non alterano il dato.</p></div></div><div id="goalkeeperStats" class="goalkeeper-stats"></div></section>
  <section class="glass"><div class="section-title"><div><span class="label">SITUAZIONI</span><h2>Goal fatti e sbagliati</h2></div></div><div id="situationStats" class="situation-stats"></div></section>
  <section class="glass"><div class="section-title"><div><span class="label">DISCIPLINA</span><h2>Espulsioni prese dalle atlete</h2></div></div><div id="exclusionStats" class="exclusion-stats"></div></section>
  <section class="glass"><div class="section-title"><div><span class="label">ATLETE</span><h2>Statistiche individuali</h2></div></div><div class="table-scroll"><table><thead><tr><th>Atleta</th><th>Goal</th><th>Subiti</th><th>Tiri</th><th>Sbagliati</th><th>Fuori</th><th>Ricevuti</th><th>Parate</th><th>%</th><th>+ uomo</th><th>Pari</th><th>Controp.</th><th>Assist</th><th>Esp.</th><th>Palle +</th><th>Palle −</th><th>Controfalli +</th><th>Controfalli −</th></tr></thead><tbody id="statsTable"></tbody></table></div></section>
@@ -155,4 +161,5 @@
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="vendor/jspdf.plugin.autotable.min.js"></script>
 <script src="app.js"></script>
+<script src="analysis.js"></script>
 </body></html>

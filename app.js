@@ -38,7 +38,7 @@ function editTimeout(i){const old=state.timeouts[i]||{};const p=prompt('Tempo (1
 function eventLabel(e){const a=athlete(e.athleteId);let x=e.kind==='exclusion'?`${e.exclusionSide==='against'?'ESPULSIONE SUBITA':'ESPULSIONE GUADAGNATA'} · ${sanctionName(e.sanction)}`:e.kind==='assist'?assistName(e.assistType):e.kind==='ball'?(e.ballType==='won'?'Palla guadagnata':'Palla persa'):e.kind==='counterfoul'?(e.counterfoulType==='won'?'Controfallo guadagnato':'Controfallo subito'):(e.team==='against'&&isGoalEvent(e)?'Goal subito':e.outcome)+(e.situation?` · ${sitName(e.situation)}`:'');return `${a?.name||'Atleta'} · ${x}${e.team==='against'&&isGoalEvent(e)&&e.opponentScorerCap?' · Marcatrice avversaria #'+esc(e.opponentScorerCap):''}`}
 function assistName(v){return ({goal:'Assist goal',wrong:'Assist sbagliato',exclusion:'Assist per espulsione',penalty:'Assist per rigore'})[v]||'Assist'}
 function sitName(s){return s==='even'?'Uomini pari':s==='power'?'Superiorità':s==='manDown'?'Uomo in meno':'Contropiede'}function sanctionName(s){return ({ET:'E.T.',TR:'T.R.',EDCS:'E.D. C.S.',EDSS:'E.D. S.S.'})[s]||s}
-function renderEvents(){const ev=[...state.events].reverse();$('eventCount').textContent=ev.length;$('eventLog').innerHTML=ev.length?ev.map(e=>`<div class="event-row"><div><span class="event-period">${e.period}° · ${esc(e.time||'--:--')}</span><strong>${esc(eventLabel(e))}</strong><small>${e.team==='against'?'Goal subito':' '}${e.shotPosition?.zone?` · Porta: ${esc(e.shotPosition.zone)}`:''}${e.fieldPosition?.zone?` · Campo: ${esc(e.fieldPosition.zone)}`:''}${e.note?` · ${esc(e.note)}`:''}</small></div><button class="edit-event" data-edit-event="${e.id}">✎</button></div>`).join(''):'<div class="empty">Nessun evento registrato.</div>';document.querySelectorAll('[data-edit-event]').forEach(b=>b.onclick=()=>openEvent(null,b.dataset.editEvent))}
+function renderEvents(){const ev=[...state.events].reverse();$('eventCount').textContent=ev.length;$('eventLog').innerHTML=ev.length?ev.map(e=>`<div class="event-row"><div><span class="event-period">${e.period}° · ${esc(e.time||'--:--')}</span><strong>${esc(eventLabel(e))}</strong><small>${e.team==='against'&&isGoalEvent(e)?'Goal subito':' '}${e.shotPosition?.zone?` · Porta: ${esc(e.shotPosition.zone)}`:''}${e.fieldPosition?.zone?` · Campo: ${esc(e.fieldPosition.zone)}`:''}${e.note?` · ${esc(e.note)}`:''}</small></div><button class="edit-event" data-edit-event="${e.id}">✎</button></div>`).join(''):'<div class="empty">Nessun evento registrato.</div>';document.querySelectorAll('[data-edit-event]').forEach(b=>b.onclick=()=>openEvent(null,b.dataset.editEvent))}
 function openEvent(id,eventId=null){currentEvent=eventId?state.events.find(e=>e.id===eventId):null;currentAthlete=id||currentEvent?.athleteId;const a=athlete(currentAthlete);if(!a)return;$('eventCap').className=capClass(a)+' event-dialog-cap';$('eventCap').innerHTML=`<i class="cap-ear left"></i><i class="cap-ear right"></i><span>${esc(a.cap)}</span>`;$('eventAthlete').textContent=a.name;$('eventRole').textContent=a.role||'Atleta';$('eventRole').dataset.role=(a.role==='Portiere'||isRed(a.cap))?'Portiere':(a.role||'');currentKind=currentEvent?.kind||'shot';shotOutcome=currentEvent?.outcome||((a.role==='Portiere'||isRed(a.cap))?'Parata':'Goal');situation=currentEvent?.situation||'even';sanction=currentEvent?.sanction||'ET';assistType=currentEvent?.assistType||'goal';exclusionSide=currentEvent?.exclusionSide||'against';ballType=currentEvent?.ballType||'won';counterfoulType=currentEvent?.counterfoulType||'won';$('eventPeriod').value=currentEvent?.period||currentPeriod;$('eventTime').value=currentEvent?.time||'';$('eventNote').value=currentEvent?.note||'';$('opponentScorerCap').value=currentEvent?.opponentScorerCap||'';shotPosition=currentEvent?.shotPosition?{...currentEvent.shotPosition}:null;fieldPosition=currentEvent?.fieldPosition?{...currentEvent.fieldPosition}:null;renderEventPanel();$('deleteEvent').style.display=currentEvent?'inline-flex':'none';$('eventDialog').showModal()}
 function renderEventPanel(){const posLabel=$('shotPositionLabel');if(posLabel)posLabel.textContent=shotPosition?'Zona: '+shotPosition.zone:'Posizione non indicata';const fieldLabel=$('fieldPositionLabel');if(fieldLabel)fieldLabel.textContent=fieldPosition?'Zona: '+fieldPosition.zone:'Posizione non indicata';document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('selected',b.dataset.kind===currentKind));['shot','exclusion','assist','ball','counterfoul'].forEach(k=>$(`${k}Panel`).classList.toggle('hidden',currentKind!==k));const goalie=$('eventRole').dataset.role==='Portiere';const scorerBox=$('opponentScorerWrap');if(scorerBox)scorerBox.classList.toggle('hidden',!(currentKind==='shot'&&goalie&&(shotOutcome==='Goal subito'||shotOutcome==='Goal')));$('shotChoices').innerHTML=goalie?'<button data-shot="Goal subito">GOAL SUBITO</button><button data-shot="Parata">PARATA</button><button data-shot="Deviato">DEVIATO</button><button data-shot="Fuori">FUORI</button>':'<button data-shot="Goal">GOAL</button><button data-shot="Parato">PARATO</button><button data-shot="Deviato">DEVIATO</button><button data-shot="Fuori">FUORI</button>';document.querySelectorAll('[data-shot]').forEach(b=>{b.classList.toggle('selected',b.dataset.shot===shotOutcome);b.onclick=()=>{shotOutcome=b.dataset.shot;document.querySelectorAll('[data-shot]').forEach(x=>x.classList.toggle('selected',x.dataset.shot===shotOutcome));renderEventPanel()}});document.querySelectorAll('[data-situation]').forEach(b=>{b.classList.toggle('selected',b.dataset.situation===situation);b.onclick=()=>{situation=b.dataset.situation;document.querySelectorAll('[data-situation]').forEach(x=>x.classList.toggle('selected',x.dataset.situation===situation))}});document.querySelectorAll('[data-sanction]').forEach(b=>{b.classList.toggle('selected',b.dataset.sanction===sanction);b.onclick=()=>{sanction=b.dataset.sanction;document.querySelectorAll('[data-sanction]').forEach(x=>x.classList.toggle('selected',x.dataset.sanction===sanction))}});document.querySelectorAll('[data-assist]').forEach(b=>{b.classList.toggle('selected',b.dataset.assist===assistType);b.onclick=()=>{assistType=b.dataset.assist;document.querySelectorAll('[data-assist]').forEach(x=>x.classList.toggle('selected',x.dataset.assist===assistType))}});document.querySelectorAll('[data-exclusion-side]').forEach(b=>{b.classList.toggle('selected',b.dataset.exclusionSide===exclusionSide);b.onclick=()=>{exclusionSide=b.dataset.exclusionSide;document.querySelectorAll('[data-exclusion-side]').forEach(x=>x.classList.toggle('selected',x.dataset.exclusionSide===exclusionSide))}});document.querySelectorAll('[data-ball]').forEach(b=>{b.classList.toggle('selected',b.dataset.ball===ballType);b.onclick=()=>{ballType=b.dataset.ball;renderEventPanel()}});document.querySelectorAll('[data-counterfoul]').forEach(b=>{b.classList.toggle('selected',b.dataset.counterfoul===counterfoulType);b.onclick=()=>{counterfoulType=b.dataset.counterfoul;renderEventPanel()}})}
 // Calcoli derivati: nessun totale viene conservato separatamente dagli eventi.
@@ -51,7 +51,8 @@ function shotMetrics(events=state.events, athleteId=null){
   const saved=against.filter(e=>e.outcome==='Parata').length;
   const outside=own.filter(e=>e.outcome==='Fuori').length;
   const againstOutside=against.filter(e=>e.outcome==='Fuori').length;
-  return {shots:own.length,goals,missed,outside,conceded,received:against.length,saves:saved,againstOutside,efficiency:own.length?Math.round(goals/own.length*100):0};
+  const shotsOnGoal=saved+conceded;
+  return {shots:own.length,goals,missed,outside,conceded,received:against.length,saves:saved,againstOutside,efficiency:own.length?Math.round(goals/own.length*100):0,savePct:shotsOnGoal?Math.round(saved/shotsOnGoal*100):0};
 }
 let lastRemovedEvent=null;
 let shotPosition=null;
@@ -138,13 +139,13 @@ function renderGoalkeeperStats(){
  const keepers=selected().filter(a=>a.role==='Portiere'||isRed(a.cap));
  const assigned=keepers.reduce((n,a)=>n+shotMetrics(state.events,a.id).conceded,0);
  const total=shotMetrics().conceded,unassigned=Math.max(0,total-assigned);
- box.innerHTML=keepers.map(a=>{const es=state.events.filter(e=>e.athleteId===a.id&&e.kind==='shot'&&e.team==='against');const d=shotMetrics(es);return `<div class="goalkeeper-card">${capHtml(a,'mini')}<div><strong>${esc(a.name)}</strong><small>Portiere · ${d.received} tiri ricevuti</small></div><div class="keeper-number"><span>SUBITI</span><b>${d.conceded}</b></div><div class="keeper-number"><span>PARATE</span><b>${d.saves}</b></div><div class="keeper-number"><span>PARI</span><b>${shotMetrics(es.filter(e=>e.situation==='even')).conceded}</b></div><div class="keeper-number danger-number"><span>UOMO IN MENO</span><b>${shotMetrics(es.filter(e=>e.situation==='manDown')).conceded}</b></div></div>`}).join('')||'<div class="empty">Imposta un portiere nella rosa.</div>';
+ box.innerHTML=keepers.map(a=>{const es=state.events.filter(e=>e.athleteId===a.id&&e.kind==='shot'&&e.team==='against');const d=shotMetrics(es);return `<div class="goalkeeper-card">${capHtml(a,'mini')}<div><strong>${esc(a.name)}</strong><small>Portiere · ${d.received} tiri ricevuti</small></div><div class="keeper-number"><span>SUBITI</span><b>${d.conceded}</b></div><div class="keeper-number"><span>PARATE</span><b>${d.saves}</b></div><div class="keeper-number save-percentage"><span>% PARATE</span><b>${d.savePct}%</b></div><div class="keeper-number"><span>PARI</span><b>${shotMetrics(es.filter(e=>e.situation==='even')).conceded}</b></div><div class="keeper-number danger-number"><span>UOMO IN MENO</span><b>${shotMetrics(es.filter(e=>e.situation==='manDown')).conceded}</b></div></div>`}).join('')||'<div class="empty">Imposta un portiere nella rosa.</div>';
  if(unassigned)box.innerHTML+=`<div class="event-warning">Attenzione: ${unassigned} goal subiti assegnati a un'atleta non identificata come portiere. Correggi gli eventi per allineare il dettaglio portieri al totale squadra (${total}).</div>`;
 }
 function renderExtendedStats(){
  const table=$('statsTable');if(!table)return;
- table.innerHTML=selected().map(a=>{const es=state.events.filter(e=>e.athleteId===a.id),d=shotMetrics(es),count=(kind,key,value)=>es.filter(e=>e.kind===kind&&e[key]===value).length;
- return `<tr><td>${esc(a.name)}</td><td>${d.goals}</td><td>${d.conceded}</td><td>${d.shots}</td><td>${d.missed}</td><td>${d.outside}</td><td>${d.received}</td><td>${d.saves}</td><td>${d.efficiency}%</td><td>${shotMetrics(es.filter(e=>e.situation==='power')).goals}</td><td>${shotMetrics(es.filter(e=>e.situation==='even')).goals}</td><td>${shotMetrics(es.filter(e=>e.situation==='counter')).goals}</td><td>${count('assist','assistType','goal')}</td><td>${count('exclusion','exclusionSide','against')}</td><td>${count('ball','ballType','won')}</td><td>${count('ball','ballType','lost')}</td><td>${count('counterfoul','counterfoulType','won')}</td><td>${count('counterfoul','counterfoulType','suffered')}</td></tr>`}).join('');
+ table.innerHTML=selected().map(a=>{const es=state.events.filter(e=>e.athleteId===a.id),d=shotMetrics(es),count=(kind,key,value)=>es.filter(e=>e.kind===kind&&e[key]===value).length,percentage=(a.role==='Portiere'||isRed(a.cap))?d.savePct:d.efficiency;
+ return `<tr><td>${esc(a.name)}</td><td>${d.goals}</td><td>${d.conceded}</td><td>${d.shots}</td><td>${d.missed}</td><td>${d.outside}</td><td>${d.received}</td><td>${d.saves}</td><td>${percentage}%</td><td>${shotMetrics(es.filter(e=>e.situation==='power')).goals}</td><td>${shotMetrics(es.filter(e=>e.situation==='even')).goals}</td><td>${shotMetrics(es.filter(e=>e.situation==='counter')).goals}</td><td>${count('assist','assistType','goal')}</td><td>${count('exclusion','exclusionSide','against')}</td><td>${count('ball','ballType','won')}</td><td>${count('ball','ballType','lost')}</td><td>${count('counterfoul','counterfoulType','won')}</td><td>${count('counterfoul','counterfoulType','suffered')}</td></tr>`}).join('');
 }
 function zoneForPoint(x,y){
  if(x<12||x>88||y<16||y>79)return 'fuori';
@@ -393,4 +394,83 @@ $('clearShotPosition').onclick=()=>{shotPosition=null;$('goalMapDot').style.disp
 $('confirmShotPosition').onclick=()=>{closeDialog('goalMapDialog');renderEventPanel();};
 $('undoEventBtn').onclick=undoRemovedEvent;
 bindTimeInput($('eventTime'));
-ensureRoster();renderAll();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+const poolCaps = $('poolCaps');
+let poolPlayerId = '';
+const poolIsKeeper = a => a && (a.role === 'Portiere' || isRed(a.cap));
+let poolKeeperId = '';
+let poolParataReady = false;
+function refreshPoolPlayers() {
+  const players = selected();
+  if (!players.some(a => a.id === poolPlayerId)) poolPlayerId = '';
+  const active = athlete(poolPlayerId);
+  $('poolHint').textContent = active ? `2. Scegli l’evento per #${active.cap} · ${active.name}` : '2. Scegli l’evento';
+  document.querySelector('[data-quick="Goal"]').lastChild.textContent = active && (active.role === 'Portiere' || isRed(active.cap)) ? 'Gol subito' : 'Gol';
+  poolCaps.replaceChildren(...players.map(a => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = a.cap;
+    button.setAttribute('aria-label', `Calotta ${a.cap}, ${a.name}`);
+    button.setAttribute('aria-pressed', String(a.id === poolPlayerId));
+    button.classList.toggle('keeper', a.role === 'Portiere' || isRed(a.cap));
+    button.onclick = () => {
+      poolPlayerId = a.id;
+      refreshPoolPlayers();
+      poolCaps.children[players.indexOf(a)].focus();
+    };
+    return button;
+  }));
+  $('poolDetails').disabled = !active;
+  document.querySelectorAll('[data-quick]').forEach(button => {
+    button.disabled = button.dataset.quick === 'Parata' ? !poolParataReady : !active;
+  });
+}
+function refreshPoolActions() {
+  const keepers = selected().filter(poolIsKeeper);
+  if (!keepers.some(a => a.id === poolKeeperId)) poolKeeperId = keepers[0]?.id || '';
+  poolParataReady = Boolean(poolKeeperId);
+  $('quickKeeper').disabled = keepers.length < 2;
+  $('quickKeeper').title = poolKeeperId ? `Portiere attivo: #${athlete(poolKeeperId).cap}` : 'Nessun portiere convocato';
+  refreshPoolPlayers();
+}
+$('quickKeeper').onclick = () => {
+  const keepers = selected().filter(poolIsKeeper);
+  const next = keepers[(keepers.findIndex(a => a.id === poolKeeperId) + 1) % keepers.length];
+  if (!next) return;
+  poolKeeperId = poolPlayerId = next.id;
+  refreshPoolActions();
+  toast(`Portiere attivo: #${next.cap} · ${next.name}`);
+};
+$('quickTimeout').onclick = () => {
+  const slot = state.timeouts.findIndex(timeout => !timeout);
+  if (slot < 0) toast('Entrambi i timeout sono già registrati');
+  else editTimeout(slot);
+};
+$('poolDetails').onclick = () => { if (poolPlayerId) openEvent(poolPlayerId); };
+new MutationObserver(refreshPoolActions).observe($('players'), {childList:true});
+document.querySelectorAll('[data-quick]').forEach(button => button.onclick = () => {
+  const action = button.dataset.quick;
+  const selectedPlayer = athlete(poolPlayerId);
+  const player = action === 'Parata' && !poolIsKeeper(selectedPlayer) ? athlete(poolKeeperId) : selectedPlayer;
+  if (!player) return;
+  openEvent(player.id);
+  if (action === 'exclusion' || action === 'counterfoul') currentKind = action;
+  if (action === 'penalty') {
+    currentKind = 'exclusion';
+    sanction = 'TR';
+  }
+  if (action === 'Tiro' || action === 'penaltyMiss') shotOutcome = poolIsKeeper(player) ? 'Parata' : 'Parato';
+  if (action === 'Parata') shotOutcome = 'Parata';
+  if (action === 'Goal' || action === 'penaltyGoal') shotOutcome = poolIsKeeper(player) ? 'Goal subito' : 'Goal';
+  if (action === 'penaltyMiss') $('eventNote').value = 'Rigore sbagliato';
+  if (action === 'penaltyGoal') $('eventNote').value = 'Rigore gol';
+  renderEventPanel();
+  if (action === 'counterfoul') showFieldMap();
+  if (['Parata','Tiro','penaltyMiss','penaltyGoal'].includes(action)) showGoalMap();
+  if (action === 'Goal') {
+    saveEvent();
+    poolPlayerId = '';
+    refreshPoolPlayers();
+  }
+});
+ensureRoster();renderAll();refreshPoolActions();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
